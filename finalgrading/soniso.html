@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Advanced Grade System</title>
+
+<style>
+
+/* =========================
+   BASE
+========================= */
+
+body{
+    font-family:'Segoe UI';
+    margin:0;
+    padding:15px;
+    background:#f4f6f9;
+    background-image:url(leaves.jpg);
+}
+
+/* CENTER CONTAINER */
+.container{
+    max-width:1200px;
+    margin:auto;
+}
+
+h1{
+    text-align:center;
+}
+
+/* =========================
+   TABLE DEFAULT (LAPTOP = NO SCROLL)
+========================= */
+
+.table-wrapper{
+    width:100%;
+}
+
+/* TABLE = NORMAL ON LAPTOP */
+table{
+    width:100%;
+    border-collapse:collapse;
+    table-layout:fixed;
+    background:linear-gradient(135deg,#ff5722,#ffd500);
+}
+
+th,td{
+    padding:8px;
+    text-align:center;
+    font-size:12px;
+    overflow:hidden;
+    word-break:break-word;
+}
+
+th{
+    background:#e9eef3;
+}
+
+/* NAME */
+.name{
+    width:140px;
+}
+
+/* INPUTS */
+.pair{
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    gap:4px;
+}
+
+.pair input{
+    width:45px;
+    text-align:center;
+    font-size:11px;
+}
+
+/* =========================
+   BUTTONS
+========================= */
+
+button{
+    border:none;
+    cursor:pointer;
+    border-radius:6px;
+}
+
+.add{
+    background:#4caf50;
+    color:white;
+    padding:6px 10px;
+    margin-bottom:10px;
+}
+
+.add-col{
+    background:#2196f3;
+    color:white;
+    padding:2px 6px;
+    font-size:11px;
+}
+
+.remove{
+    background:#e53935;
+    color:white;
+}
+
+/* =========================
+   COLORS
+========================= */
+
+.pass-row{background:#e8f5e9;}
+.fail-row{background:#ffebee;}
+
+.result{font-weight:bold;}
+
+/* =========================
+   SUMMARY
+========================= */
+
+.summary{
+    margin-top:10px;
+    background:linear-gradient(135deg,#ff5722,#ffd500);
+    padding:10px;
+    border-radius:10px;
+    display:flex;
+    justify-content:space-around;
+}
+
+/* =========================
+   FOOTER
+========================= */
+
+footer{
+    text-align:center;
+    margin-top:10px;
+}
+
+/* =========================
+   📱 ONLY MOBILE SCROLL ENABLED
+========================= */
+
+@media (max-width:768px){
+
+    .table-wrapper{
+        overflow-x:auto; /* ONLY CP SCROLL */
+        -webkit-overflow-scrolling:touch;
+    }
+
+    table{
+        min-width:900px; /* forces scroll ONLY on mobile */
+    }
+
+    .pair input{
+        width:42px;
+    }
+
+    h1{
+        font-size:18px;
+    }
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>📊 Advanced Grade System 📊</h1>
+
+<button class="add" onclick="addRow()">➕ Add Student</button>
+
+<div class="table-wrapper">
+
+<table>
+
+<thead>
+<tr>
+<th>Name</th>
+<th>Quiz (20%)</th>
+<th>Laboratory (30%)</th>
+<th>Assignment (10%)</th>
+<th>Attendance (10%)</th>
+<th>Major Exam (30%)</th>
+<th>Final</th>
+<th>Action</th>
+</tr>
+</thead>
+
+<tbody id="body"></tbody>
+
+</table>
+
+</div>
+
+<div class="summary">
+<div>Total: <span id="total">0</span></div>
+<div>Highest: <span id="high">0</span></div>
+<div>Lowest: <span id="low">0</span></div>
+</div>
+
+<footer>
+🌻🌴☀️😎🌻🌴☀️😎<br>
+Kimberly Soniso BSIT 3A
+</footer>
+
+</div>
+
+<script>
+
+let structure={ quiz:1, lab:1, assign:1, attend:1, exam:1 };
+
+function limit(i){
+    let v=i.value.replace(/[^0-9]/g,"");
+    if(v.length>3) v=v.slice(0,3);
+    if(v>999) v=999;
+    i.value=v;
+}
+
+function createInputs(type){
+    let html="";
+    for(let i=0;i<structure[type];i++){
+        html+=`
+        <div class="pair">
+            <input type="number" oninput="limit(this); compute()">
+            <span>/</span>
+            <input type="number" oninput="limit(this); compute()">
+        </div>`;
+    }
+    return html;
+}
+
+function addRow(){
+    let row=document.createElement("tr");
+
+    row.innerHTML=`
+    <td><input class="name"></td>
+    <td class="quiz">${createInputs('quiz')}</td>
+    <td class="lab">${createInputs('lab')}</td>
+    <td class="assign">${createInputs('assign')}</td>
+    <td class="attend">${createInputs('attend')}</td>
+    <td class="exam">${createInputs('exam')}</td>
+    <td class="result">0</td>
+    <td><button class="remove" onclick="this.closest('tr').remove();compute()">X</button></td>
+    `;
+
+    document.getElementById("body").appendChild(row);
+}
+
+function computeCategory(cell){
+    let inputs=cell.querySelectorAll("input");
+    let s=0,p=0;
+
+    for(let i=0;i<inputs.length;i+=2){
+        s+=+inputs[i].value||0;
+        p+=+inputs[i+1].value||0;
+    }
+
+    return p ? s/p : 0;
+}
+
+function compute(){
+
+    let rows=document.querySelectorAll("#body tr");
+
+    let high=0,low=100,count=0;
+
+    rows.forEach(r=>{
+
+        let quiz=computeCategory(r.querySelector(".quiz"));
+        let lab=computeCategory(r.querySelector(".lab"));
+        let assign=computeCategory(r.querySelector(".assign"));
+        let attend=computeCategory(r.querySelector(".attend"));
+        let exam=computeCategory(r.querySelector(".exam"));
+
+        let final=(quiz*0.2 + lab*0.3 + assign*0.1 + attend*0.1 + exam*0.3)*100;
+        final=+final.toFixed(2);
+
+        r.querySelector(".result").innerText=final;
+
+        r.classList.remove("pass-row","fail-row");
+
+        if(final>=75) r.classList.add("pass-row");
+        else r.classList.add("fail-row");
+
+        if(final>0){
+            count++;
+            if(final>high) high=final;
+            if(final<low) low=final;
+        }
+    });
+
+    document.getElementById("total").innerText=count;
+    document.getElementById("high").innerText=high;
+    document.getElementById("low").innerText=count?low:0;
+}
+
+</script>
+
+</body>
+</html>
